@@ -26,6 +26,7 @@ dependencies {
 	implementation("org.apache.pdfbox:pdfbox:3.0.8")
 	implementation("com.itextpdf:itextpdf:5.5.13.6")
 	implementation("org.springframework.boot:spring-boot-starter-liquibase")
+	implementation("org.springframework.boot:spring-boot-starter-jackson")
 	compileOnly("org.projectlombok:lombok")
 	runtimeOnly("org.postgresql:postgresql")
 	annotationProcessor("org.projectlombok:lombok")

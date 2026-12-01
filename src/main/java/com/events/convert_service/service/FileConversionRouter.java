@@ -5,7 +5,6 @@ import com.itextpdf.text.DocumentException;
 import io.minio.errors.MinioException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -23,15 +22,9 @@ public class FileConversionRouter {
 	@Value("${app.dir-input}")
 	private String pathIn;
 
-	@Scheduled(fixedRate = 50000)
-	public void route() throws MinioException, IOException, DocumentException {
+	public String route(String bucketName, String key) throws MinioException, IOException, DocumentException {
 
-		String bucketName = "test";
-//		String key = "photo.jpg";
-//		String key = "photo.png";
-//		String key = "photo.txt";
-		String key = "images.zip";
-
+		StringBuilder newKey = new StringBuilder(key);
 
 		try (InputStream inputFile = minioService.download(key, bucketName)) {
 
@@ -43,12 +36,12 @@ public class FileConversionRouter {
 			Converter converter = dispatcher.resolve(fileType);
 			Path tempFilePathOut = converter.convert(tempFilePathIn);
 
-			StringBuilder newKey = new StringBuilder(key);
 			newKey.insert(key.lastIndexOf('/') + 1, "pdf/")
 						.replace(newKey.lastIndexOf("."), newKey.length() - extension.length(), "_")
 						.append(".pdf");
 
 			minioService.upload(tempFilePathOut, newKey.toString(), bucketName);
 		}
+		return newKey.toString();
 	}
 }
