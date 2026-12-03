@@ -24,11 +24,12 @@ spring:
     bootstrap-servers: localhost:9092
     producer:
       acks: all                 # ждать подтверждения от всех ISR
-      retries: 10
+      retries: 3
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
         enable.idempotence: true  # идемпотентный продюсер: без дублей при ретраях
+        spring.json.add.type.headers: false
     consumer:
       group-id: convert-service
       auto-offset-reset: earliest

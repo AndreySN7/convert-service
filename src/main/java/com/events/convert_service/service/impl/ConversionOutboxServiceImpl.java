@@ -4,13 +4,13 @@ import com.events.convert_service.dto.ConversionRequestedEvent;
 import com.events.convert_service.dto.ConversionResultEvent;
 import com.events.convert_service.entity.ConvertFileOutbox;
 import com.events.convert_service.entity.FileInbox;
+import com.events.convert_service.model.EventType;
 import com.events.convert_service.repository.ConvertFileOutboxRepository;
 import com.events.convert_service.repository.FileInboxRepository;
 import com.events.convert_service.service.ConversionOutboxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
@@ -19,7 +19,6 @@ import java.util.UUID;
 public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 	private final FileInboxRepository inboxRepository;
 	private final ConvertFileOutboxRepository outboxRepository;
-	private final JsonMapper objectMapper;
 
 	@Override
 	@Transactional
@@ -32,7 +31,7 @@ public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 					ConversionResultEvent.Status.SUCCESS,
 					null
 		);
-		outboxRepository.save(toOutbox(resultEvent, "CONVERSION_SUCCESS"));
+		outboxRepository.save(toOutbox(resultEvent, EventType.CONVERSION_SUCCESS));
 	}
 
 	@Override
@@ -46,7 +45,7 @@ public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 					ConversionResultEvent.Status.FAILED,
 					errorMessage
 		);
-		outboxRepository.save(toOutbox(resultEvent, "CONVERSION_FAILED"));
+		outboxRepository.save(toOutbox(resultEvent, EventType.CONVERSION_FAILED));
 	}
 
 	private FileInbox toInbox(UUID eventId) {
@@ -55,15 +54,11 @@ public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 		return inbox;
 	}
 
-	private ConvertFileOutbox toOutbox(ConversionResultEvent resultEvent, String eventType) {
+	private ConvertFileOutbox toOutbox(ConversionResultEvent resultEvent, EventType eventType) {
 		ConvertFileOutbox outbox = new ConvertFileOutbox();
 		outbox.setEventId(resultEvent.eventId());
 		outbox.setEventType(eventType);
-		outbox.setPayload(writeJson(resultEvent));
+		outbox.setPayload(resultEvent);
 		return outbox;
-	}
-
-	private String writeJson(ConversionResultEvent resultEvent) {
-		return objectMapper.writeValueAsString(resultEvent);
 	}
 }
