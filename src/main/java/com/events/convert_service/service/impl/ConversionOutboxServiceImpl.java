@@ -23,7 +23,8 @@ public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 	@Override
 	@Transactional
 	public void saveSuccess(ConversionRequestedEvent event, String resultKey) {
-		inboxRepository.save(toInbox(event.eventId()));
+		FileInbox inbox = toInbox(event.eventId());
+		inboxRepository.insertIfNotExists(inbox.getEventId(), inbox.getProcessedAt());
 		ConversionResultEvent resultEvent = new ConversionResultEvent(
 					UUID.randomUUID(),
 					event.bucket(),
@@ -37,7 +38,8 @@ public class ConversionOutboxServiceImpl implements ConversionOutboxService {
 	@Override
 	@Transactional
 	public void saveFailed(ConversionRequestedEvent event, String errorMessage) {
-		inboxRepository.save(toInbox(event.eventId()));
+		FileInbox inbox = toInbox(event.eventId());
+		inboxRepository.insertIfNotExists(inbox.getEventId(), inbox.getProcessedAt());
 		ConversionResultEvent resultEvent = new ConversionResultEvent(
 					UUID.randomUUID(),
 					null,

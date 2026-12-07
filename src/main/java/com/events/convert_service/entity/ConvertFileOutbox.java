@@ -6,8 +6,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -24,9 +22,8 @@ import java.util.UUID;
 @Table(name = "convert_file_outbox")
 @Getter
 @Setter
-public class ConvertFileOutbox{
+public class ConvertFileOutbox {
 	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
 	@Column(name = "event_id")
 	private UUID eventId;
 
@@ -39,7 +36,7 @@ public class ConvertFileOutbox{
 	private ConversionResultEvent payload;
 
 	@Column(name = "created_at", nullable = false)
-	private LocalDateTime createdAt =  LocalDateTime.now();
+	private LocalDateTime createdAt = LocalDateTime.now();
 
 	@Column(name = "published_at")
 	private LocalDateTime publishedAt;
