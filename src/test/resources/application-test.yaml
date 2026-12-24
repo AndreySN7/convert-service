@@ -1,0 +1,2 @@
+app:
+  delay-outbox-publish: 1000
