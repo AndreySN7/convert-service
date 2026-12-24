@@ -1,6 +1,6 @@
 package com.events.convert_service;
 
-import com.events.convert_service.dto.ConversionResultEvent;
+import com.events.convert_service.dto.ConversionRequestedEvent;
 import com.events.convert_service.repository.ConvertFileOutboxRepository;
 import com.events.convert_service.repository.FileInboxRepository;
 import io.minio.BucketExistsArgs;
@@ -11,6 +11,7 @@ import io.minio.PutObjectArgs;
 import io.minio.RemoveBucketArgs;
 import io.minio.RemoveObjectArgs;
 import io.minio.Result;
+import io.minio.errors.MinioException;
 import io.minio.messages.Item;
 import lombok.extern.log4j.Log4j2;
 import org.junit.jupiter.api.AfterAll;
@@ -20,9 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -33,9 +34,10 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -48,11 +50,14 @@ public class AbstractIntegrationTest {
 	@Autowired
 	private MinioClient minioClient;
 	@Autowired
-	private ConvertFileOutboxRepository outboxRepository;
+	protected ConvertFileOutboxRepository outboxRepository;
 	@Autowired
 	private FileInboxRepository inboxRepository;
+	@Autowired
+	protected TestConvertedListener convertedListener;
+	@Autowired
+	protected KafkaTemplate<String, ConversionRequestedEvent> kafkaTemplate;
 
-	protected final List<ConversionResultEvent> convertedEvents = new ArrayList<>();
 	protected final static String BUCKET_NAME = "test-bucket";
 
 	@Value("${kafka.topics.topic-converted}")
@@ -87,15 +92,6 @@ public class AbstractIntegrationTest {
 		registry.add("minio.endpoint", minio::getS3URL);
 		registry.add("minio.access-key", minio::getUserName);
 		registry.add("minio.secret-key", minio::getPassword);
-	}
-
-	@KafkaListener(
-				topics = "${kafka.topics.topic-converted}",
-				groupId = "test-capture",
-				properties = "spring.json.value.default.type=com.events.convert_service.dto.ConversionResultEvent"
-	)
-	void onConverted(ConversionResultEvent event) {
-		convertedEvents.add(event);
 	}
 
 	@BeforeAll
@@ -136,9 +132,20 @@ public class AbstractIntegrationTest {
 	void clear() {
 		inboxRepository.deleteAll();
 		outboxRepository.deleteAll();
+		convertedListener.convertedEvents.clear();
 	}
 
-	public void uploadToMinio(String fileName) throws Exception {
+	protected void createEventAndUploadToMinioAndSendInKafka(UUID eventId, String fileName) throws Exception {
+		uploadToMinio(fileName);
+		sendToKafka(eventId, fileName);
+	}
+
+	protected void sendToKafka(UUID eventId, String fileName) throws InterruptedException, ExecutionException {
+		ConversionRequestedEvent event = new ConversionRequestedEvent(eventId, BUCKET_NAME, fileName);
+		kafkaTemplate.send(topicForConversion, eventId.toString(), event).get();
+	}
+
+	protected void uploadToMinio(String fileName) throws IOException, MinioException {
 		try (InputStream inputFile = getClass().getClassLoader().getResourceAsStream(fileName)) {
 			if (inputFile == null) {
 				throw new IllegalArgumentException("File not found: " + fileName);
